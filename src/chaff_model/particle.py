@@ -83,6 +83,13 @@ class Particle:
             gravity: Gravitational acceleration in m/s²
             turbulent_diffusion_coeff: Turbulent diffusion coefficient in m²/s
         """
+        # Calculate added mass effect
+        # For a thin cylinder, the added mass coefficient C_a ≈ 1.0
+        # when accelerating perpendicular to the cylinder axis
+        particle_volume = np.pi * (self.diameter / 2)**2 * self.length
+        added_mass = 1.0 * air_density * particle_volume
+        effective_mass = self.mass + added_mass
+
         # Relative velocity
         v_rel = self.velocity - air_velocity
         v_rel_mag = np.linalg.norm(v_rel)
@@ -125,8 +132,8 @@ class Particle:
         else:
             turbulent_force = np.zeros(3)
 
-        # Total acceleration
-        acceleration = (drag_force + gravity_force + turbulent_force) / self.mass
+        # Total acceleration using effective mass (includes added mass effect)
+        acceleration = (drag_force + gravity_force + turbulent_force) / effective_mass
 
         # Clamp acceleration to prevent numerical instability
         acc_mag = np.linalg.norm(acceleration)
