@@ -70,7 +70,8 @@ class Particle:
             return perpendicular_cd * orientation_factor + parallel_cd * (1 - orientation_factor)
 
     def update(self, dt: float, air_density: float, air_velocity: np.ndarray,
-               kinematic_viscosity: float, gravity: float = 9.81):
+               kinematic_viscosity: float, gravity: float = 9.81,
+               turbulent_diffusion_coeff: float = 0.1):
         """
         Update particle state using semi-implicit Euler integration.
 
@@ -80,6 +81,7 @@ class Particle:
             air_velocity: Wind velocity vector in m/s
             kinematic_viscosity: Kinematic viscosity in m²/s
             gravity: Gravitational acceleration in m/s²
+            turbulent_diffusion_coeff: Turbulent diffusion coefficient in m²/s
         """
         # Relative velocity
         v_rel = self.velocity - air_velocity
@@ -114,8 +116,17 @@ class Particle:
         # Gravitational force
         gravity_force = np.array([0, 0, -self.mass * gravity])
 
+        # Turbulent diffusion force (stochastic)
+        # Based on turbulent kinetic energy dissipation
+        # Using Langevin equation: F_turb = sqrt(2 * D * m / dt) * N(0,1)
+        if turbulent_diffusion_coeff > 0:
+            diffusion_magnitude = np.sqrt(2 * turbulent_diffusion_coeff * self.mass / dt)
+            turbulent_force = diffusion_magnitude * np.random.randn(3)
+        else:
+            turbulent_force = np.zeros(3)
+
         # Total acceleration
-        acceleration = (drag_force + gravity_force) / self.mass
+        acceleration = (drag_force + gravity_force + turbulent_force) / self.mass
 
         # Clamp acceleration to prevent numerical instability
         acc_mag = np.linalg.norm(acceleration)
@@ -186,10 +197,11 @@ class ChaffCloud:
             self.particles.append(particle)
 
     def update(self, dt: float, air_density: float, air_velocity: np.ndarray,
-               kinematic_viscosity: float):
+               kinematic_viscosity: float, turbulent_diffusion_coeff: float = 0.1):
         """Update all particles in the cloud."""
         for particle in self.particles:
-            particle.update(dt, air_density, air_velocity, kinematic_viscosity)
+            particle.update(dt, air_density, air_velocity, kinematic_viscosity,
+                          turbulent_diffusion_coeff=turbulent_diffusion_coeff)
 
     def get_positions(self) -> np.ndarray:
         """Get positions of all particles as Nx3 array."""

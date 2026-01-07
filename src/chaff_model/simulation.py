@@ -22,6 +22,7 @@ class Simulation:
         atmosphere: Atmosphere,
         rcs_calculator: Optional[RCSCalculator] = None,
         dt: float = 0.1,
+        turbulent_diffusion_coeff: float = 0.1,
     ):
         """
         Initialize simulation.
@@ -31,11 +32,13 @@ class Simulation:
             atmosphere: Atmosphere model
             rcs_calculator: Optional RCS calculator for radar signature
             dt: Time step in seconds
+            turbulent_diffusion_coeff: Turbulent diffusion coefficient in m²/s
         """
         self.chaff_cloud = chaff_cloud
         self.atmosphere = atmosphere
         self.rcs_calculator = rcs_calculator
         self.dt = dt
+        self.turbulent_diffusion_coeff = turbulent_diffusion_coeff
 
         # Simulation state
         self.time = 0.0
@@ -60,6 +63,7 @@ class Simulation:
             atm_props["density"],
             atm_props["wind_velocity"],
             atm_props["kinematic_viscosity"],
+            self.turbulent_diffusion_coeff,
         )
 
         # Advance time
